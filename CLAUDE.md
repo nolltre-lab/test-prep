@@ -165,6 +165,8 @@ per account, `CLAUDE_PRICES` in `server.js` — add a model there when switching
   canvas). `placeFree()` keeps big decorations off hiding places.
 - Scoring: `BASE_POINTS`, `streakMultiplier`, `speedBonus`; the written final question:
   `WRITE_PASS_SCORE` (0–3 scale), `REVIEW_SYSTEM`.
+- Finish screen: `TREATS` (tap to take a bite, four bites eats it; cut out with an SVG mask) and
+  `TREAT_SETS` / a holiday's `treats` — which pastries are served.
 - The UI is in Swedish; keep it that way.
 
 **Conventions:**

@@ -174,6 +174,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 /* ---------- Finish screen ---------- */
 #finish{background:radial-gradient(circle at 50% 30%,#fff6c9,#ffd447 45%,#ff9fc4);overflow:auto}
 .finish-wrap{max-width:560px;margin:0 auto;padding:30px 16px;text-align:center}
+#treats{margin:4px 0 14px}
+#treats .treat-hint{font-size:17px;font-weight:bold;margin:0 0 4px}
+.treat-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.treat{background:none;border:0;padding:0;cursor:pointer;width:92px;transition:transform .15s}
+.treat:hover{transform:scale(1.08) rotate(-3deg)}
+.treat:active{transform:scale(.92)}
+.treat small{display:block;font-size:13px;font-weight:bold;color:#7a3b5c}
+.treat.gone{animation:treatGone .45s ease-in forwards;pointer-events:none}
+@keyframes treatGone{to{transform:scale(0) rotate(25deg);opacity:0}}
+.treat-more{background:#ff6fa3;color:#fff;border:0;border-radius:14px;padding:8px 16px;font-size:17px;font-weight:bold;cursor:pointer;margin-top:6px}
 .stars-big{font-size:46px;letter-spacing:4px;margin:6px 0}
 </style>
 </head>
@@ -260,6 +270,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
     <div id="finishArt"></div>
     <div class="stars-big" id="finishStars"></div>
     <p id="finishText" style="font-size:19px"></p>
+    <div id="treats"></div>
     <button class="big-btn" id="againBtn">Nytt äventyr</button>
   </div>
 </section>
@@ -574,7 +585,7 @@ const HOLIDAYS = {
     boss: "dracula", short: "greven", emoji: "🧛", hiderWord: ["litet monster", "små monster"], icon: "🦇",
     intro: n => `Muahaha! Jag är greve Dracula. Svara rätt på ${n} frågor så släpper jag in dig i mitt slott! Fråga 1:`,
     waiting: "Greve Dracula väntar i sitt slott …",
-    finish: "Greve Dracula bjuder på godis och saft – bus eller godis! 🍬",
+    finish: "Greve Dracula bjuder på godis, saft och kakor – bus eller godis! 🍬", treats: ["cake", "cookie", "dough", "ghost", "bun", "pumpkin"],
   },
   christmas: {
     names: { forest: "Granskogen", lake: "Isiga sjön", valley: "Pepparkaksdalen", mushroom: "Tomteskogen", mountain: "Snöberget", castle: "Nordpolen" },
@@ -583,7 +594,7 @@ const HOLIDAYS = {
     boss: "grummel", short: "Grummel", emoji: "🎁", hiderWord: ["tomtevän", "tomtevänner"], icon: "🎅",
     intro: n => `Hmpf! Jag är Grummel och jag har tagit alla julklappar. Svara rätt på ${n} frågor så får du tillbaka dem! Fråga 1:`,
     waiting: "Grummel har tagit julklapparna – hitta honom vid Nordpolen!",
-    finish: "Grummel blev glad igen och lämnade tillbaka alla julklappar. Julen är räddad! 🎄",
+    finish: "Grummel blev glad igen och lämnade tillbaka alla julklappar. Julen är räddad – och han bjuder på julfika! 🎄", treats: ["cake", "ginger", "dough", "cookie", "lucia", "muffin"],
   },
 };
 const hol = () => (game && HOLIDAYS[game.holiday]) || null;
@@ -651,7 +662,7 @@ const HEROES = {
     ${eyes(42, 60, 50, m, 4.5)}${cheeks(36, 66, 60)}
     <ellipse cx="51" cy="62" rx="10" ry="6" fill="#ffe1ec"/>${mouth(51, 63, m, 5)}` },
 
-  penguin: { name: "Pingvinen Cool", draw: m => `${shadow}
+  penguin: { name: "Pingvinen Pingu", draw: m => `${shadow}
     <ellipse cx="40" cy="94" rx="9" ry="4" fill="#ff9a2e"/><ellipse cx="60" cy="94" rx="9" ry="4" fill="#ff9a2e"/>
     <ellipse cx="50" cy="58" rx="27" ry="35" fill="#2b2f45"/>
     <ellipse cx="50" cy="66" rx="18" ry="25" fill="#fff"/>
@@ -2191,9 +2202,96 @@ function finish() {
     ? (prev == null ? "Ditt första rekord på den här banan! 🎉" : `<b>Nytt rekord! 🎉</b> Förra rekordet var ${prev} poäng.`)
     : `Ditt rekord är ${prev} poäng – kan du slå det nästa gång?`;
   $("#finishText").innerHTML = `${who} hittade alla ${animals} gömda ${hiderWord(animals)} och tog dig hela vägen till ${esc(placeName("castle"))} i<br><i>${esc(game.packTitle)}</i>!<br><br>
-    ${recordLine}<br><small>Längsta svit: 🔥 ${game.bestStreak || 0} i rad · Rätt på första försöket: ${game.firstTry || 0} av ${animals}</small><br><br>${hol() ? hol().finish : "Draken Doris bjuder på tårta. 🎂"}`;
+    ${recordLine}<br><small>Längsta svit: 🔥 ${game.bestStreak || 0} i rad · Rätt på första försöket: ${game.firstTry || 0} av ${animals}</small><br><br>${hol() ? hol().finish : "Draken Doris bjuder på tårta, kakor och kakdeg! 🎂🍪"}`;
+  serveTreats();
   confetti(4500);
 }
+/* Treats on the finish screen: tap one to take a bite, the fourth bite eats it up.
+   Each draw() is 100×100; bites are cut out with an SVG mask at the listed points (not the plate/bowl). */
+const TREAT_SETS = { default: ["cake", "cookie", "dough", "raspberry", "bun", "muffin"] };
+const chips = pts => pts.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.6" fill="#5a3418"/>`).join("");
+const TREATS = {
+  cake: { name: "Tårta", bites: [[22, 50], [78, 54], [50, 40]],
+    under: `<ellipse cx="50" cy="88" rx="42" ry="7" fill="#e9e3f5"/>`,
+    draw: `<rect x="16" y="46" width="68" height="38" rx="6" fill="#f7c4d8"/>
+      <rect x="16" y="62" width="68" height="6" fill="#fff"/>
+      <path d="M16 46 h68 v6 q-8.5 9 -17 0 q-8.5 9 -17 0 q-8.5 9 -17 0 q-8.5 9 -17 0z" fill="#fff"/>
+      <ellipse cx="50" cy="46" rx="34" ry="8" fill="#fff"/>
+      <circle cx="33" cy="44" r="4.5" fill="#e8384f"/><circle cx="67" cy="44" r="4.5" fill="#e8384f"/><circle cx="50" cy="49" r="4.5" fill="#e8384f"/>
+      <rect x="40" y="24" width="4" height="18" rx="1.5" fill="#7ad7ff"/><rect x="56" y="24" width="4" height="18" rx="1.5" fill="#ffd447"/>
+      <ellipse cx="42" cy="20" rx="2.6" ry="4.5" fill="#ff9a2e"/><ellipse cx="58" cy="20" rx="2.6" ry="4.5" fill="#ff9a2e"/>` },
+  cookie: { name: "Chokladkaka", bites: [[82, 42], [20, 40], [50, 20]],
+    draw: `<circle cx="50" cy="55" r="34" fill="#d9a35f"/><circle cx="50" cy="55" r="34" fill="none" stroke="#b9823f" stroke-width="3"/>
+      ${chips([[38, 40], [60, 44], [46, 58], [66, 64], [32, 66], [52, 76], [70, 50]])}` },
+  dough: { name: "Kakdeg", bites: [[30, 46], [70, 46], [50, 40]],
+    under: `<path d="M12 58 h76 a38 30 0 0 1 -76 0z" fill="#7ad7ff"/><path d="M12 58 h76" stroke="#4fb3e0" stroke-width="4" stroke-linecap="round"/>
+      <rect x="70" y="18" width="7" height="34" rx="3.5" fill="#c9cfdc" transform="rotate(25 73 35)"/>`,
+    draw: `<path d="M18 58 q2 -22 18 -22 q6 -10 16 -6 q10 -8 20 2 q12 2 12 26z" fill="#e8c27a"/>
+      ${chips([[30, 50], [44, 42], [58, 48], [68, 40], [52, 54], [74, 54]])}` },
+  raspberry: { name: "Hallongrotta", bites: [[80, 50], [20, 52], [50, 32]],
+    under: `<rect x="16" y="54" width="68" height="30" rx="6" fill="#ff8fb8"/>
+      <path d="M16 62 h68 M16 72 h68" stroke="#ff6fa3" stroke-width="2"/>`,
+    draw: `<path d="M18 60 q2 -26 32 -26 q30 0 32 26 q-32 8 -64 0z" fill="#f0c880"/>
+      <ellipse cx="50" cy="44" rx="11" ry="7" fill="#d6204a"/><ellipse cx="47" cy="42" rx="4" ry="2" fill="#ff7a96"/>` },
+  bun: { name: "Kanelbulle", bites: [[80, 50], [22, 46], [50, 24]],
+    draw: `<circle cx="50" cy="55" r="32" fill="#c98a4b"/>
+      <path d="M50 55 m-4 0 a4 4 0 1 1 8 0 a10 10 0 1 1 -18 0 a16 16 0 1 1 30 0 a22 22 0 1 1 -42 0" fill="none" stroke="#8a5427" stroke-width="4" stroke-linecap="round"/>
+      ${[[34, 36], [62, 34], [72, 60], [40, 76], [28, 58], [58, 74], [50, 42]].map(([x, y]) => `<rect x="${x}" y="${y}" width="4" height="3" rx="1" fill="#fff"/>`).join("")}` },
+  muffin: { name: "Muffins", bites: [[28, 40], [72, 40], [50, 28]],
+    under: `<path d="M24 58 L31 90 H69 L76 58Z" fill="#ff8fb8"/><path d="M36 60 l3 30 M50 60 v30 M64 60 l-3 30" stroke="#ff6fa3" stroke-width="2.5"/>`,
+    draw: `<path d="M20 60 q-4 -26 20 -30 q10 -12 22 -2 q20 2 18 32z" fill="#8a5427"/>
+      ${[[34, 42, "#ffd447"], [48, 36, "#7ad7ff"], [62, 44, "#fff"], [42, 52, "#ff6fa3"], [66, 54, "#3fbf6b"]].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="7" height="3" rx="1.5" fill="${c}" transform="rotate(${x % 3 * 30 - 30} ${x} ${y})"/>`).join("")}` },
+  pumpkin: { name: "Pumpamuffins", bites: [[28, 40], [72, 40], [50, 28]],
+    under: `<path d="M24 58 L31 90 H69 L76 58Z" fill="#2b2f45"/><path d="M36 60 l3 30 M50 60 v30 M64 60 l-3 30" stroke="#4a4f6a" stroke-width="2.5"/>`,
+    draw: `<path d="M20 60 q-4 -26 20 -30 q10 -12 22 -2 q20 2 18 32z" fill="#ff9a2e"/>
+      <path d="M48 26 q2 -8 8 -10" stroke="#3fbf6b" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M36 44 l5 -5 l5 5z M54 44 l5 -5 l5 5z" fill="#2b2f45"/><path d="M38 52 q12 8 24 0" stroke="#2b2f45" stroke-width="3" fill="none"/>` },
+  ghost: { name: "Spökkaka", bites: [[82, 42], [20, 40], [50, 20]],
+    draw: `<circle cx="50" cy="55" r="34" fill="#6b3f22"/>
+      <path d="M38 72 v-18 a12 12 0 0 1 24 0 v18 l-4 -4 l-4 4 l-4 -4 l-4 4 l-4 -4z" fill="#fff"/>
+      <circle cx="45" cy="54" r="2.4" fill="#2b2f45"/><circle cx="55" cy="54" r="2.4" fill="#2b2f45"/>` },
+  ginger: { name: "Pepparkaka", bites: [[78, 34], [22, 34], [50, 74]],
+    draw: `<path d="M50 84 L18 50 a16 16 0 0 1 32 -20 a16 16 0 0 1 32 20z" fill="#b8682f"/>
+      <path d="M50 76 L25 50 a10 10 0 0 1 25 -12 a10 10 0 0 1 25 12z" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>` },
+  lucia: { name: "Lussekatt", bites: [[22, 30], [80, 76], [50, 54]],
+    draw: `<path d="M40 34 Q60 44 60 70" fill="none" stroke="#f2b13a" stroke-width="18"/>
+      <circle cx="32" cy="40" r="17" fill="#f2b13a"/><path d="M32 40 m-3 0 a3 3 0 1 1 6 0 a7.5 7.5 0 1 1 -15 0 a12 12 0 1 1 24 0" fill="none" stroke="#d48f1c" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="40" r="3.6" fill="#4a2a1a"/>
+      <circle cx="68" cy="68" r="17" fill="#f2b13a"/><path d="M68 68 m-3 0 a3 3 0 1 0 6 0 a7.5 7.5 0 1 0 -15 0 a12 12 0 1 0 24 0" fill="none" stroke="#d48f1c" stroke-width="2.5" stroke-linecap="round"/><circle cx="68" cy="68" r="3.6" fill="#4a2a1a"/>` },
+};
+let treats = [];
+function serveTreats() {
+  treats = ((hol() && hol().treats) || TREAT_SETS.default).map(k => ({ k, bites: 0 }));
+  renderTreats();
+}
+function treatSvg(t, i) {
+  const T = TREATS[t.k];
+  const cuts = T.bites.slice(0, t.bites).map(([x, y]) =>
+    `<circle cx="${x}" cy="${y}" r="11"/><circle cx="${x - 8}" cy="${y + 5}" r="7"/><circle cx="${x + 8}" cy="${y + 5}" r="7"/>`).join("");
+  const crumbs = T.bites.slice(0, t.bites).map(([x, y], j) =>
+    `<circle cx="${(x + 13 * (j + 1)) % 90 + 5}" cy="${93 - j}" r="1.8" fill="#c98a4b"/>`).join("");
+  return `<svg viewBox="0 0 100 100" width="84" height="84">
+    <defs><mask id="bite${i}"><rect width="100" height="100" fill="#fff"/><g fill="#000">${cuts}</g></mask></defs>
+    ${T.under || ""}<g mask="url(#bite${i})">${T.draw}</g>${crumbs}</svg>`;
+}
+function renderTreats() {
+  const left = treats.filter(t => t.bites < 4);
+  $("#treats").innerHTML = left.length
+    ? `<p class="treat-hint">Klicka på godsakerna för att äta upp dem! 😋</p><div class="treat-row">${treats.map((t, i) =>
+        t.bites < 4 ? `<button class="treat" data-i="${i}">${treatSvg(t, i)}<small>${TREATS[t.k].name}</small></button>` : "").join("")}</div>`
+    : `<p class="treat-hint">Allt är uppätet! Mums! 🤤</p><button class="treat-more">Mer fika!</button>`;
+}
+$("#treats").onclick = e => {
+  if (e.target.closest(".treat-more")) { sfx.pop(); serveTreats(); return; }
+  const btn = e.target.closest(".treat");
+  if (!btn) return;
+  const t = treats[+btn.dataset.i];
+  t.bites++;
+  tone([200, 150], 0.07, "square", 0.07);
+  say(pick(["Mums!", "Nam nam!", "Smaskigt!", "Gott!", "Mmm!"]), e.clientX, e.clientY - 30, "#ff6fa3");
+  if (t.bites < 4) { btn.querySelector("svg").outerHTML = treatSvg(t, btn.dataset.i); return; }
+  btn.classList.add("gone");
+  setTimeout(renderTreats, 450);
+};
 $("#againBtn").onclick = () => { saved.game = null; game = null; persist(); show("start"); renderStart(); };
 
 /* =====================================================================
