@@ -165,7 +165,7 @@ per account, `CLAUDE_PRICES` in `server.js` — add a model there when switching
   canvas). `placeFree()` keeps big decorations off hiding places.
 - Scoring: `BASE_POINTS`, `streakMultiplier`, `speedBonus`; the written final question:
   `WRITE_PASS_SCORE` (0–3 scale), `REVIEW_SYSTEM`.
-- Finish screen: `TREATS` (tap to take a bite, four bites eats it; cut out with an SVG mask) and
+- Finish screen: "Fira med fika" or "Nytt äventyr". The fika buffet (`openFika`): the run's points as a share of its own maximum (`game.maxPoints`, built by `addMax` at every scored answer: unbroken streak, full speed bonus, 3/3 written) pick one of `FIKA_LEVELS` (`from` 0/30/50/70/85 %) (how many treats and kinds); kinds come from `TREAT_ORDER` (plainest first, so a higher level adds finer ones and more of the finest), a holiday's `treats` are always served. `TREATS`: tap to take a bite, four bites eats it (cut out with an SVG mask).
   `TREAT_SETS` / a holiday's `treats` — which pastries are served.
 - The UI is in Swedish; keep it that way.
 
